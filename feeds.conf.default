@@ -1,4 +1,4 @@
-src-git packages https://github.com/coolsnowwolf/packages.git;c1ea8b5ee6bb4046f4135ce7e8467e81c128ca78
-src-git luci https://github.com/coolsnowwolf/luci.git;071fc1bc92980454b6701d9394711b9d758f332a
-src-git routing https://github.com/coolsnowwolf/routing.git;3aefda75aee96b485713ba12a8c4e37d76e00095
-src-git telephony https://github.com/coolsnowwolf/telephony.git;f057876113cf461caf6444e806299128645bcfc2
+src-git packages https://github.com/coolsnowwolf/packages.git^c1ea8b5ee6bb4046f4135ce7e8467e81c128ca78
+src-git luci https://github.com/coolsnowwolf/luci.git^071fc1bc92980454b6701d9394711b9d758f332a
+src-git routing https://github.com/coolsnowwolf/routing.git^3aefda75aee96b485713ba12a8c4e37d76e00095
+src-git telephony https://github.com/coolsnowwolf/telephony.git^f057876113cf461caf6444e806299128645bcfc2
