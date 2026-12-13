@@ -19,7 +19,9 @@
 # Modify hostname
 #sed -i 's/OpenWrt/P3TERX-Router/g' package/base-files/files/bin/config_generate
 
-# NOTE: this build is a frozen July 2024 snapshot (REPO_COMMIT in the workflow
-# + pinned feeds in feeds.conf.default): kernel 5.4 + mt7615d_dbdc, the last
-# combination verified to boot with DBDC on K2P. The fork's iwinfo/rpcd/crypto
-# fixes are NOT included here; re-add them only if needed and re-tested.
+# NOTE: the two source-tree fixes this script used to carry now live in the
+# fork that REPO_URL/REPO_BRANCH point at (mmc1987/lede, fix/iwinfo-ra-backend):
+#   - package/kernel/linux/modules/crypto.mk: MIPS32R2 chacha/poly1305 packaging
+#   - package/network/utils/iwinfo/patches/103-ra-missing-ops.patch
+#   - package/network/utils/iwinfo/patches/104-cli-null-safe-ops.patch
+#   - package/system/rpcd/patches/010-iwinfo-null-safe-ops.patch
