@@ -1,0 +1,8 @@
+# ZeroTier: the package's firewall hooks are fw4-only and fail on fw3.
+# zt interface names are random per network, so match with the zt+ wildcard.
+iptables -A input_rule -i zt+ -j ACCEPT 2>/dev/null
+iptables -A forwarding_rule -i zt+ -o br-lan -j ACCEPT 2>/dev/null
+iptables -A forwarding_rule -i br-lan -o zt+ -j ACCEPT 2>/dev/null
+ip6tables -A input_rule -i zt+ -j ACCEPT 2>/dev/null
+ip6tables -A forwarding_rule -i zt+ -o br-lan -j ACCEPT 2>/dev/null
+ip6tables -A forwarding_rule -i br-lan -o zt+ -j ACCEPT 2>/dev/null

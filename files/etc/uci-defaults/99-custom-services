@@ -1,0 +1,11 @@
+uci -q delete ddns.myddns_ipv4
+uci -q delete ddns.myddns_ipv6
+uci commit ddns
+/etc/init.d/ddns disable
+
+uci set dhcp.@dnsmasq[0].cachesize='1000'
+uci commit dhcp
+
+/etc/init.d/ttyd disable
+
+exit 0
