@@ -1,0 +1,11 @@
+uci set network.lan.ipaddr='192.168.2.1'
+uci set network.globals.packet_steering='1'
+
+uci set network.wan.proto='pppoe'
+uci set network.wan.username='tx220323lqc3'
+uci set network.wan.password='11111111'
+uci set network.wan.ipv6='auto'
+uci set network.wan.keepalive='0'
+uci -q delete network.wan6
+
+exit 0

@@ -1,0 +1,7 @@
+uci set zerotier.global.enabled='1'
+
+uci set zerotier.home='network'
+uci set zerotier.home.enabled='1'
+uci set zerotier.home.id='8056c2e21cfb5ca1'
+
+exit 0
