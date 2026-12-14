@@ -1,39 +1,108 @@
-**English** | [中文](https://p3terx.com/archives/build-openwrt-with-github-actions.html)
+# K2P OpenWrt 固件构建（k2p_2.1）
 
-# Actions-OpenWrt
+GitHub Actions 自动编译 Phicomm K2P（ramips/mt7621）LEDE 固件。基于 [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt) 模板。
 
-[![LICENSE](https://img.shields.io/github/license/mashape/apistatus.svg?style=flat-square&label=LICENSE)](https://github.com/P3TERX/Actions-OpenWrt/blob/master/LICENSE)
-![GitHub Stars](https://img.shields.io/github/stars/P3TERX/Actions-OpenWrt.svg?style=flat-square&label=Stars&logo=github)
-![GitHub Forks](https://img.shields.io/github/forks/P3TERX/Actions-OpenWrt.svg?style=flat-square&label=Forks&logo=github)
+## 本仓库身份
 
-A template for building OpenWrt with GitHub Actions
+| 项 | 值 |
+|---|---|
+| 管理地址 | 192.168.2.1 |
+| WAN | PPPoE（tx220323lqc3 / 11111111） |
+| 2.4G WiFi | CMCC / 1234567890 / HT20（ra0） |
+| 5G WiFi | ASUS_5G / XLGG1987 / VHT80（rax0） |
+| root 密码 | mmc1987..（哈希内置） |
+| 固件文件名前缀 | `k2p_2.1-YYYYmmdd-HHMM-` |
 
-## Usage
+注意：光猫为路由模式时 PPPoE 拨不上，需改 DHCP（实体机曾临时改过；仓库默认仍为 PPPoE，见"已知问题"）。
 
-- Click the [Use this template](https://github.com/P3TERX/Actions-OpenWrt/generate) button to create a new repository.
-- Generate `.config` files using [Lean's OpenWrt](https://github.com/coolsnowwolf/lede) source code. ( You can change it through environment variables in the workflow file. )
-- Push `.config` file to the GitHub repository.
-- Select `Build OpenWrt` on the Actions page.
-- Click the `Run workflow` button.
-- When the build is complete, click the `Artifacts` button in the upper right corner of the Actions page to download the binaries.
+姊妹仓库 [k2p_7.1](https://github.com/mmc1987/k2p_7.1)：192.168.7.1 / DHCP / ASUS + 纪屁屁。**两仓库仅用户配置不同，其余必须保持一致。**
 
-## Tips
+## 源码与架构选择
 
-- It may take a long time to create a `.config` file and build the OpenWrt firmware. Thus, before create repository to build your own firmware, you may check out if others have already built it which meet your needs by simply [search `Actions-Openwrt` in GitHub](https://github.com/search?q=Actions-openwrt).
-- Add some meta info of your built firmware (such as firmware architecture and installed packages) to your repository introduction, this will save others' time.
+- 源码：`mmc1987/lede` 分支 `fix/iwinfo-ra-backend`（coolsnowwolf/lede 的 fork）
+- 内核 5.10 + **mt7615d_dbdc 闭源驱动 → 2.4G/5G 双频并发（DBDC）**
+- 旧 swconfig 架构（eth0=LAN、eth1=WAN），**不是 DSA**
+- 为什么不用 coolsnowwolf master：master 已把 K2P 迁到 DSA + mt7615e 开源驱动，只能单频；fork 保留双频，并带 iwinfo/rpcd 对 ra0 接口的修复
+- feeds（packages/luci/routing/telephony）跟随 coolsnowwolf 滚动分支，zerotier 为**新格式**（global + network 段）
 
-## Credits
+## 定制机制（重要）
 
-- [Microsoft Azure](https://azure.microsoft.com)
-- [GitHub Actions](https://github.com/features/actions)
-- [OpenWrt](https://github.com/openwrt/openwrt)
-- [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)
-- [Mikubill/transfer](https://github.com/Mikubill/transfer)
-- [softprops/action-gh-release](https://github.com/softprops/action-gh-release)
-- [Mattraks/delete-workflow-runs](https://github.com/Mattraks/delete-workflow-runs)
-- [dev-drprasad/delete-older-releases](https://github.com/dev-drprasad/delete-older-releases)
-- [peter-evans/repository-dispatch](https://github.com/peter-evans/repository-dispatch)
+所有定制通过 `files/etc/uci-defaults/99-*` 脚本：首启时系统按实际硬件生成正确配置，脚本只注入差异值，执行后自删除，**恢复出厂后会自动重跑**。
 
-## License
+⚠️ 不要在 `files/etc/config/` 内置静态 network/wireless——历史教训：内置的旧架构配置在源码迁移后失效，导致刷机后网络全断。
 
-[MIT](https://github.com/P3TERX/Actions-OpenWrt/blob/main/LICENSE) © [**P3TERX**](https://p3terx.com)
+| 文件 | 作用 |
+|---|---|
+| `99-custom-network` | LAN IP、WAN 模式 |
+| `99-custom-wireless` | SSID/密码/带宽（mt_dbdc 格式，ra0/rax0） |
+| `99-custom-zerotier` | 启用 + 加入网络 8056c2e21cfb5ca1 |
+| `99-custom-services` | 删 DDNS 示例条目并停服务、dnsmasq 缓存 1000、关 ttyd |
+| `99-root-password` | root 密码哈希 |
+| `files/etc/firewall.user` | ZeroTier 的 fw3 放行规则（zt+ 入站 + LAN 双向转发；zerotier 包自带钩子只支持 fw4） |
+| `.config` | 包选择（已移除 vlmcsd/openvpn/vsftpd/filetransfer/ssr-plus 等） |
+| workflow `FW_TAG` | 固件命名标识 |
+
+## 编译
+
+### 云端（GitHub Actions，推荐）
+
+- 触发：Actions → **OpenWrt Builder** → Run workflow（push 不会自动触发；update-checker 检测到上游更新会 dispatch）
+- 流程：初始化环境 → 克隆 fork 源码 → 更新/安装 feeds → 载入本仓库 `.config` 与 `files/` → `make defconfig` → 下载源码包 → `make` 编译 → 固件重命名 → 发布 Release
+- 耗时约 1 小时；失败时进对应 run 看日志（重点看 Compile the firmware 步骤）
+- 产物：Releases 中的 `k2p_2.1-时间戳-ramips-mt7621-phicomm_k2p-squashfs-sysupgrade.bin`（另有 initramfs 版），sha256sums 按新文件名生成
+
+### 本地
+
+依赖（Ubuntu/Debian，勿用 macOS 直接编译）：
+
+```sh
+sudo apt install build-essential clang flex bison g++ gawk gettext git \
+  libncurses5-dev libssl-dev python3-distutils rsync unzip zlib1g-dev file wget
+```
+
+步骤：
+
+```sh
+git clone https://github.com/mmc1987/lede -b fix/iwinfo-ra-backend
+cd lede
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp /path/to/k2p_2.1/.config .config
+cp -r /path/to/k2p_2.1/files .
+make defconfig
+make download -j8
+make -j$(nproc)        # 失败时改用 make -j1 V=s 看详细错误
+```
+
+产物在 `bin/targets/ramips/mt7621/`。
+
+### .config 维护
+
+- 目标机型：ramips/mt7621/phicomm_k2p，由 `make menuconfig` 生成
+- 源码更新后 `make defconfig` 会自动修正失效符号（不存在的包被丢弃、新包默认不选）
+- 改包选择：本地 menuconfig 调整后提交新 `.config`；或直接编辑符号行（`=y` ↔ `# ... is not set`）
+
+## 刷机（breed）
+
+1. ⚠️ **闪存布局必须选 K2P 对应的正确选项**——选错会红蓝灯循环重启（曾因此误判为固件问题，排查良久）
+2. 建议先"恢复出厂设置"擦掉旧配置层，再刷入 sysupgrade.bin
+3. 刷后电脑接 LAN 口自动获取 IP，浏览器进 192.168.2.1，root / mmc1987..
+
+## 维护规则
+
+- **共性改动两仓库同步，身份文件（network/wireless 脚本、FW_TAG）各自保留**
+- 改 root 密码：`openssl passwd -1 '新密码'` 生成哈希替换进 99-root-password（macOS 自带 LibreSSL 不支持 -5/-6）
+- 仓库公开：PPPoE 账号、WiFi 密码为明文（root 是哈希），介意暴露可转私有
+- 本仓库另有 `snapshot-2024-07` 分支：2024 年 7 月冻结快照（5.4 内核 + 同期 feeds），Run workflow 选该分支即可构建；不含后续功能
+
+## 已知问题
+
+- **光猫路由模式时 PPPoE 拨不上**（PADO 超时）：改用 DHCP 或把光猫改桥接
+- LuCI 旧版无线页面保存时可能丢掉 htmode 选项（驱动按默认值跑）
+- ZeroTier：新成员需在 my.zerotier.com 授权；远端访问 LAN 需加托管路由 `192.168.x.0/24 → 路由器 ZT IP`
+- 128MB 内存偏紧（可用 ~15MB 属正常）；再腾余量可关 nlbwmon/arpbind/oui
+- 无害日志噪音：`mt7621-pci Parsing DT failed`、`l1profile.dat Error 2`
+
+## 致谢
+
+模板 [P3TERX/Actions-OpenWrt](https://github.com/P3TERX/Actions-OpenWrt)（MIT），源码 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede)。
