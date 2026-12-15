@@ -79,6 +79,22 @@ jobs:
         cd openwrt
         $GITHUB_WORKSPACE/$DIY_P2_SH
 
+    - name: Load private files overlay
+      env:
+        CONFIG_REPO_TOKEN: ${{ secrets.CONFIG_REPO_TOKEN || secrets.ACTIONS_TRIGGER_PAT }}
+      run: |
+        if [ -z "$CONFIG_REPO_TOKEN" ]; then
+          echo "::error::CONFIG_REPO_TOKEN / ACTIONS_TRIGGER_PAT 未设置，无法注入 ZeroTier 身份"
+          exit 1
+        fi
+        if ! git clone --depth 1 -b k2p_2.1 "https://x-access-token:${CONFIG_REPO_TOKEN}@github.com/mmc1987/Openwrt_etc.git" private-config 2>/dev/null; then
+          echo "::error::克隆 Openwrt_etc 分支 k2p_2.1 失败：token 无效或无读权限（可单独配置 CONFIG_REPO_TOKEN secret）"
+          exit 1
+        fi
+        mkdir -p openwrt/files/etc
+        rsync -a --exclude='.git' private-config/etc/ openwrt/files/etc/
+        rm -rf private-config
+
     - name: Download package
       id: package
       run: |
@@ -147,6 +163,8 @@ jobs:
       with:
         tag_name: ${{ steps.tag.outputs.release_tag }}
         body_path: release.txt
+        # 固件烧有 ZeroTier 身份私钥，必须 draft：仅仓库所有者可见可下载
+        draft: true
         files: ${{ env.FIRMWARE }}/*
 
     - name: Delete workflow runs

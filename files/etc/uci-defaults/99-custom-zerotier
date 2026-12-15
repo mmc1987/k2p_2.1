@@ -1,4 +1,6 @@
 uci set zerotier.global.enabled='1'
+uci set zerotier.global.config_path='/etc/config/zero'
+uci set zerotier.global.copy_config_path='1'
 
 uci set zerotier.home='network'
 uci set zerotier.home.enabled='1'
