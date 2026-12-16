@@ -44,12 +44,12 @@ GitHub Actions 自动编译 Phicomm K2P（ramips/mt7621）LEDE 固件。基于 [
 
 ## 私有配置注入（ZeroTier 身份）
 
-ZeroTier 节点身份（identity.secret，节点 `c944774f4c`）存于私有仓库 [mmc1987/Openwrt_etc](https://github.com/mmc1987/Openwrt_etc) 的 **`k2p_2.1` 分支**（main 分支为 x86 配置，各分支互不混用）。workflow 的 "Load private files overlay" 步骤用 token 克隆该分支，注入 `files/etc/config/zero/`。
+ZeroTier 节点身份（identity.secret，节点 `4b59652750`，与现网设备一致）存于私有仓库 [mmc1987/Openwrt_etc](https://github.com/mmc1987/Openwrt_etc) 的 **`k2p_2.1` 分支**（main 分支为 x86 配置，各分支互不混用）。workflow 的 "Load private files overlay" 步骤用 token 克隆该分支，注入 `files/etc/config/zero/`。
 
 - 所需 secret：`CONFIG_REPO_TOKEN` 或 `ACTIONS_TRIGGER_PAT`（对 Openwrt_etc 有读权限的 PAT）；克隆失败立即中止编译
 - `99-custom-zerotier` 设 `config_path='/etc/config/zero'` + `copy_config_path='1'`：每次启动 zerotier 从内置目录复制身份，**重启/恢复出厂/breed 重刷/sysupgrade 均不丢身份**
 - **Release 为 draft**：固件含身份私钥，公开发布即可被冒充节点
-- 首次刷入本固件后需在 my.zerotier.com 授权新节点一次，此后不再需要
+- 身份取自实机现有节点，刷机后 **my.zerotier.com 无需重新授权**
 - 身份文件永远不得提交进本公开仓库
 
 ## 编译
@@ -110,7 +110,7 @@ make -j$(nproc)        # 失败时改用 make -j1 V=s 看详细错误
 
 - **光猫路由模式时 PPPoE 拨不上**（PADO 超时）：改用 DHCP 或把光猫改桥接
 - LuCI 旧版无线页面保存时可能丢掉 htmode 选项（驱动按默认值跑）
-- ZeroTier：身份已持久化（私有分支注入），仅首次刷入新固件需在 my.zerotier.com 授权一次；远端访问 LAN 仍需加托管路由 `192.168.x.0/24 → 路由器 ZT IP`
+- ZeroTier：身份已持久化（私有分支注入，与现网节点一致），刷机/重启/恢复出厂均无需重新授权；远端访问 LAN 仍需加托管路由 `192.168.x.0/24 → 路由器 ZT IP`
 - 128MB 内存偏紧（可用 ~15MB 属正常）；再腾余量可关 nlbwmon/arpbind/oui
 - 无害日志噪音：`mt7621-pci Parsing DT failed`、`l1profile.dat Error 2`
 
