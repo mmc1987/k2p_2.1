@@ -1,0 +1,7 @@
+# helloworld 是第三方 feed，官方下载站不托管其运行时仓库（404），
+# 但构建系统会把 feeds 列表写进 distfeeds，导致 opkg/apk update 报错。
+# 内置包不受影响，移除死链即可；升级这些包需重新编译固件。
+sed -i '/helloworld/d' /etc/opkg/distfeeds.conf 2>/dev/null
+sed -i '/helloworld/d' /etc/apk/repositories.d/distfeeds.list 2>/dev/null
+
+exit 0
